@@ -121,6 +121,10 @@ export interface FooterNoteConfig {
   printer: string
   /** 印发日期，如 "2024年1月1日" */
   printDate: string
+  /** 自定义版记图片 Data URL（PNG/JPG，非空时替代文字版记） */
+  customImageDataUrl: string
+  /** 自定义版记图片高度 (mm) */
+  customImageHeightMm: number
 }
 
 /** 标点净化配置 */
@@ -205,7 +209,7 @@ export const DEFAULT_CONFIG: DocumentConfig = {
     orgNameSuffix: '',
     orgNameFontFamily: '方正小标宋_GBK',
     orgNameFontSize: 30,
-    orgNameAlign: 'center',
+    orgNameAlign: 'distribute',
     orgNameLetterSpacing: 0,
     docNumber: '',
     signer: '',
@@ -219,6 +223,8 @@ export const DEFAULT_CONFIG: DocumentConfig = {
     cc: '',
     printer: '',
     printDate: '',
+    customImageDataUrl: '',
+    customImageHeightMm: 24,
   },
   sanitize: {
     enabled: true,

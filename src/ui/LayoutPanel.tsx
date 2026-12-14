@@ -12,6 +12,7 @@ import {
 } from '../types/documentConfig'
 import type { RecentTemplateItem } from '../types/documentTemplate'
 import type { BuiltinTemplate } from '../utils/builtinTemplates'
+import { importDocxHeaderFooterTemplate } from '../utils/docxTemplateImporter'
 import { convertFileToSupportedDataUrl } from '../utils/imageConversion'
 import {
   CollapsibleSection,
@@ -25,6 +26,7 @@ import {
   PlusIcon,
   SwatchTemplateIcon,
   TrashIcon,
+  UploadIcon,
 } from './icons'
 import { formatTodayChineseDate } from './nodeMeta'
 
@@ -66,7 +68,11 @@ export function LayoutPanel({
   onNotifySuccess,
 }: LayoutPanelProps) {
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadingFooterImage, setUploadingFooterImage] = useState(false)
+  const [importingDocxTemplate, setImportingDocxTemplate] = useState(false)
   const redheadInputRef = useRef<HTMLInputElement | null>(null)
+  const footerNoteImgInputRef = useRef<HTMLInputElement | null>(null)
+  const docxTemplateInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleUploadRedheadImage = async (file: File | undefined) => {
     if (!file) return
@@ -80,6 +86,40 @@ export function LayoutPanel({
       onNotifyError(msg)
     } finally {
       setUploadingImage(false)
+    }
+  }
+
+  const handleUploadFooterNoteImage = async (file: File | undefined) => {
+    if (!file) return
+    setUploadingFooterImage(true)
+    try {
+      const dataUrl = await convertFileToSupportedDataUrl(file)
+      updateConfig({ footerNote: { enabled: true, customImageDataUrl: dataUrl } })
+      onNotifySuccess('已载入自定义末页版记图片')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '版记图片读取失败'
+      onNotifyError(msg)
+    } finally {
+      setUploadingFooterImage(false)
+    }
+  }
+
+  const handleImportDocxTemplate = async (file: File | undefined) => {
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.docx')) {
+      onNotifyError('请选择 .docx 格式的版头版记模板文件')
+      return
+    }
+    setImportingDocxTemplate(true)
+    try {
+      const res = await importDocxHeaderFooterTemplate(file)
+      updateConfig(res.patch)
+      onNotifySuccess(`已导入版头/版记模板：${res.summary.join('、')}`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'DOCX 模板解析失败'
+      onNotifyError(msg)
+    } finally {
+      setImportingDocxTemplate(false)
     }
   }
 
@@ -98,6 +138,27 @@ export function LayoutPanel({
             </div>
           </div>
           <div className="cb-quick-presets-actions">
+            <input
+              ref={docxTemplateInputRef}
+              type="file"
+              accept=".docx"
+              className="cb-sr-only"
+              onChange={(e) => {
+                void handleImportDocxTemplate(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              className="cb-link-btn"
+              disabled={importingDocxTemplate}
+              title="从 .docx 文件仅导入版头、版记与页边距，保留当前正文"
+              onClick={() => docxTemplateInputRef.current?.click()}
+            >
+              <UploadIcon size={12} />
+              <span>{importingDocxTemplate ? '解析中…' : '导入 DOCX'}</span>
+            </button>
+            <span className="cb-foot-dot">·</span>
             <button
               type="button"
               className="cb-link-btn"
@@ -358,30 +419,57 @@ export function LayoutPanel({
                 </div>
               </div>
 
-              <div className="cb-grid-2">
+              {config.header.format === 'standard' ? (
+                <div className="cb-grid-2">
+                  <div className="cb-field">
+                    <label className="cb-label">发文字号（可留空）</label>
+                    <input
+                      type="text"
+                      className="cb-input"
+                      placeholder="国办发〔2026〕1号"
+                      value={config.header.docNumber}
+                      onChange={(e) =>
+                        updateConfig({ header: { docNumber: e.target.value } })
+                      }
+                    />
+                  </div>
+                  <div className="cb-field">
+                    <label className="cb-label">签发人（上行文）</label>
+                    <input
+                      type="text"
+                      className="cb-input"
+                      placeholder="多人用顿号分隔"
+                      value={config.header.signer}
+                      onChange={(e) => updateConfig({ header: { signer: e.target.value } })}
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="cb-field">
-                  <label className="cb-label">发文字号</label>
+                  <label className="cb-label">
+                    {config.header.format === 'command'
+                      ? '令号（可留空）'
+                      : config.header.format === 'minutes'
+                        ? '期号（可留空）'
+                        : '发文字号（可留空）'}
+                  </label>
                   <input
                     type="text"
                     className="cb-input"
-                    placeholder="国办发〔2026〕1号"
+                    placeholder={
+                      config.header.format === 'command'
+                        ? '第1号'
+                        : config.header.format === 'minutes'
+                          ? '〔2026〕第5期'
+                          : '如：X发改函〔2026〕8号（无文号请留空）'
+                    }
                     value={config.header.docNumber}
                     onChange={(e) =>
                       updateConfig({ header: { docNumber: e.target.value } })
                     }
                   />
                 </div>
-                <div className="cb-field">
-                  <label className="cb-label">签发人（上行文）</label>
-                  <input
-                    type="text"
-                    className="cb-input"
-                    placeholder="多人用顿号分隔"
-                    value={config.header.signer}
-                    onChange={(e) => updateConfig({ header: { signer: e.target.value } })}
-                  />
-                </div>
-              </div>
+              )}
 
               {config.header.format !== 'command' && config.header.format !== 'minutes' && (
                 <div className="cb-grid-3">
@@ -471,7 +559,28 @@ export function LayoutPanel({
           ) : (
             <>
               <div className="cb-field">
-                <label className="cb-label">移至版记的主送机关（置于抄送之上）</label>
+                <div className="cb-field-label-row">
+                  <label className="cb-label">移至版记的主送机关（置于抄送之上）</label>
+                  <input
+                    ref={footerNoteImgInputRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.svg,.webp"
+                    className="cb-sr-only"
+                    onChange={(e) => {
+                      void handleUploadFooterNoteImage(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="cb-link-btn"
+                    disabled={uploadingFooterImage}
+                    onClick={() => footerNoteImgInputRef.current?.click()}
+                  >
+                    <ImageSealIcon size={12.5} />
+                    <span>{uploadingFooterImage ? '转换中…' : '上传版记图'}</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   className="cb-input"
@@ -482,6 +591,40 @@ export function LayoutPanel({
                   }
                 />
               </div>
+
+              {config.footerNote.customImageDataUrl.trim() !== '' && (
+                <div className="cb-redhead-img-box">
+                  <div className="cb-redhead-img-preview">
+                    <img src={config.footerNote.customImageDataUrl} alt="自定义版记预览" />
+                  </div>
+                  <div className="cb-field-row">
+                    <span className="cb-label">版记图片高度</span>
+                    <div className="cb-inline-controls">
+                      <NumberStepper
+                        ariaLabel="版记图片高度毫米"
+                        value={config.footerNote.customImageHeightMm}
+                        min={10}
+                        max={80}
+                        step={1}
+                        unit="mm"
+                        onChange={(customImageHeightMm) =>
+                          updateConfig({ footerNote: { customImageHeightMm } })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="cb-icon-danger-btn"
+                        title="清除自定义版记图片，恢复文字版记"
+                        onClick={() =>
+                          updateConfig({ footerNote: { customImageDataUrl: '' } })
+                        }
+                      >
+                        <TrashIcon size={13.5} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="cb-field">
                 <label className="cb-label">抄送机关</label>
                 <input

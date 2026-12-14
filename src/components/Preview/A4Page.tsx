@@ -1,7 +1,7 @@
 import { memo, type CSSProperties } from 'react'
 import type { DocumentNode } from '../../types/ast'
 import type { FooterNoteConfig, HeaderConfig, PageNumberStyle } from '../../types/documentConfig'
-import { ensureChinesePeriod, parseSigners, resolveHeaderRenderPlan } from '../../layout/typography'
+import { calculateTextWidthEm, ensureChinesePeriod, parseSigners, resolveHeaderRenderPlan } from '../../layout/typography'
 import { DocumentFlow } from './DocumentFlow'
 import './A4Page.css'
 
@@ -49,6 +49,29 @@ function renderHeaderSection(headerConfig: HeaderConfig) {
   const suffix = headerConfig.orgNameSuffix.trim()
   const isDistribute = headerConfig.orgNameAlign === 'distribute'
 
+  const renderOrgLine = (line: string, key: number, hasSuffix: boolean) => {
+    const chars = Array.from(line)
+    const maxLineWidthPx = hasSuffix ? 350 : 440
+    const fitsSingleLine =
+      isDistribute
+      && chars.length >= 2
+      && calculateTextWidthEm(line) * headerConfig.orgNameFontSize <= maxLineWidthPx
+
+    if (fitsSingleLine) {
+      return (
+        <div key={key} className="a4-header-org-line a4-header-org-line--distribute-flex">
+          {chars.map((ch, idx) => (
+            <span key={idx}>{ch}</span>
+          ))}
+        </div>
+      )
+    }
+
+    return (
+      <div key={key} className="a4-header-org-line">{line}</div>
+    )
+  }
+
   const renderOrgVisual = () => {
     if (headerConfig.customImageDataUrl.trim()) {
       return (
@@ -67,9 +90,7 @@ function renderHeaderSection(headerConfig: HeaderConfig) {
       return (
         <div className="a4-header-org-with-suffix" style={orgStyle}>
           <div className={`a4-header-org-lines${isDistribute ? ' a4-header-org--distribute' : ''}`}>
-            {orgLines.map((line, i) => (
-              <div key={i} className="a4-header-org-line">{line}</div>
-            ))}
+            {orgLines.map((line, i) => renderOrgLine(line, i, true))}
           </div>
           <div className="a4-header-org-suffix">{suffix}</div>
         </div>
@@ -81,9 +102,7 @@ function renderHeaderSection(headerConfig: HeaderConfig) {
         className={`a4-header-org${isDistribute ? ' a4-header-org--distribute' : ''}`}
         style={orgStyle}
       >
-        {orgLines.map((line, i) => (
-          <div key={i} className="a4-header-org-line">{line}</div>
-        ))}
+        {orgLines.map((line, i) => renderOrgLine(line, i, false))}
       </div>
     )
   }
@@ -245,34 +264,45 @@ export const A4Page = memo(function A4Page({
 
       {/* 版记：锚定最后一页版心底部 */}
       {isLastPage && footerNoteConfig.enabled && (
-        <div className={`a4-footer-note${headerPlan.isLetterFooterNote ? ' a4-footer-note--letter' : ''}`}>
-          {!headerPlan.isLetterFooterNote && <div className="a4-footer-note-line-top" />}
-          {hasMainRecipient && (
-            <div className="a4-footer-note-cc">
-              <span className="a4-footer-note-cc-label">主送：</span>
-              <span className="a4-footer-note-cc-text">{ensureChinesePeriod(footerNoteConfig.mainRecipient)}</span>
-            </div>
-          )}
-          {hasCc && (
-            <div className="a4-footer-note-cc">
-              <span className="a4-footer-note-cc-label">抄送：</span>
-              <span className="a4-footer-note-cc-text">{ensureChinesePeriod(footerNoteConfig.cc)}</span>
-            </div>
-          )}
-          {!headerPlan.isLetterFooterNote && (hasMainRecipient || hasCc) && hasPrint && (
-            <div className="a4-footer-note-line-middle" />
-          )}
-          {hasPrint && (
-            <div className="a4-footer-note-printer">
-              <span>{footerNoteConfig.printer.trim()}</span>
-              <span>
-                {footerNoteConfig.printDate.trim()}
-                {footerNoteConfig.printDate.trim() && '印发'}
-              </span>
-            </div>
-          )}
-          {!headerPlan.isLetterFooterNote && <div className="a4-footer-note-line-bottom" />}
-        </div>
+        footerNoteConfig.customImageDataUrl.trim() ? (
+          <div className="a4-footer-note a4-footer-note--image">
+            <img
+              className="a4-footer-note-image"
+              src={footerNoteConfig.customImageDataUrl}
+              alt="自定义版记"
+              style={{ height: `${(footerNoteConfig.customImageHeightMm * 72) / 25.4}px` }}
+            />
+          </div>
+        ) : (
+          <div className={`a4-footer-note${headerPlan.isLetterFooterNote ? ' a4-footer-note--letter' : ''}`}>
+            {!headerPlan.isLetterFooterNote && <div className="a4-footer-note-line-top" />}
+            {hasMainRecipient && (
+              <div className="a4-footer-note-cc">
+                <span className="a4-footer-note-cc-label">主送：</span>
+                <span className="a4-footer-note-cc-text">{ensureChinesePeriod(footerNoteConfig.mainRecipient)}</span>
+              </div>
+            )}
+            {hasCc && (
+              <div className="a4-footer-note-cc">
+                <span className="a4-footer-note-cc-label">抄送：</span>
+                <span className="a4-footer-note-cc-text">{ensureChinesePeriod(footerNoteConfig.cc)}</span>
+              </div>
+            )}
+            {!headerPlan.isLetterFooterNote && (hasMainRecipient || hasCc) && hasPrint && (
+              <div className="a4-footer-note-line-middle" />
+            )}
+            {hasPrint && (
+              <div className="a4-footer-note-printer">
+                <span>{footerNoteConfig.printer.trim()}</span>
+                <span>
+                  {footerNoteConfig.printDate.trim()}
+                  {footerNoteConfig.printDate.trim() && '印发'}
+                </span>
+              </div>
+            )}
+            {!headerPlan.isLetterFooterNote && <div className="a4-footer-note-line-bottom" />}
+          </div>
+        )
       )}
 
       {shouldShowPageNumber && (

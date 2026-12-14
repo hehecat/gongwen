@@ -229,4 +229,81 @@ describe('getWordHeadingMeta', () => {
     expect(attendanceParas[1]).toContain('w:before="0"')
     expect(attendanceParas[2]).toContain('w:before="0"')
   })
+
+  it('短发文机关标志默认使用分散对齐 (w:jc="distribute")', async () => {
+    const ast: GongwenAST = {
+      title: { type: NodeType.DOCUMENT_TITLE, content: '关于测试的通知', lineNumber: 1 },
+      body: [{ type: NodeType.PARAGRAPH, content: '正文。', lineNumber: 2 }],
+    }
+    const config = {
+      ...DEFAULT_CONFIG,
+      header: {
+        ...DEFAULT_CONFIG.header,
+        enabled: true,
+        orgName: '国务院办公厅',
+      },
+    }
+
+    const buffer = await Packer.toBuffer(buildDocument(ast, config))
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')?.async('string')
+
+    expect(xml).toBeDefined()
+    expect(xml).toContain('w:jc w:val="distribute"')
+    expect(xml).toContain('国务院办公厅')
+  })
+
+  it('信函格式无发文字号与签发人时不插入多余空行与元信息表', async () => {
+    const ast: GongwenAST = {
+      title: { type: NodeType.DOCUMENT_TITLE, content: '关于商请协助的函', lineNumber: 1 },
+      body: [{ type: NodeType.PARAGRAPH, content: '正文。', lineNumber: 2 }],
+    }
+    const config = {
+      ...DEFAULT_CONFIG,
+      header: {
+        ...DEFAULT_CONFIG.header,
+        enabled: true,
+        format: 'letter' as const,
+        orgName: 'XX市发展和改革委员会',
+        docNumber: '',
+        signer: '',
+      },
+    }
+
+    const buffer = await Packer.toBuffer(buildDocument(ast, config))
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')?.async('string')
+
+    expect(xml).toBeDefined()
+    // 只有双红线表格（1个），不应再有发文字号/份号元信息表格
+    const tables = xml!.match(/<w:tbl>/g) ?? []
+    expect(tables).toHaveLength(1)
+    expect(xml).not.toContain('签发人')
+  })
+
+  it('支持自定义末页版记图片嵌入底部浮动表格', async () => {
+    const tinyPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+    const ast: GongwenAST = {
+      title: { type: NodeType.DOCUMENT_TITLE, content: '测试图片版记', lineNumber: 1 },
+      body: [{ type: NodeType.PARAGRAPH, content: '正文。', lineNumber: 2 }],
+    }
+    const config = {
+      ...DEFAULT_CONFIG,
+      footerNote: {
+        ...DEFAULT_CONFIG.footerNote,
+        enabled: true,
+        customImageDataUrl: tinyPng,
+        customImageHeightMm: 22,
+      },
+    }
+
+    const buffer = await Packer.toBuffer(buildDocument(ast, config))
+    const zip = await JSZip.loadAsync(buffer)
+    const mediaFiles = Object.keys(zip.files).filter((name) => name.startsWith('word/media/'))
+    const xml = await zip.file('word/document.xml')?.async('string')
+
+    expect(mediaFiles.length).toBeGreaterThan(0)
+    expect(xml).toContain('w:tblpYSpec="bottom"')
+  })
 })

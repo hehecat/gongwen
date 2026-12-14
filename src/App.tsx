@@ -859,6 +859,7 @@ export default function App() {
           onExportAllTemplates={exportAllTemplates}
           onReadTemplateCollectionFile={readTemplateCollectionFile}
           onImportTemplateCollectionDraft={importTemplateCollectionDraft}
+          onApplyDocxTemplatePatch={updateConfig}
           onClose={() => setTemplateModalMode(null)}
           onNotifySuccess={(message, detail) =>
             pushToast({ tone: 'success', message, detail })

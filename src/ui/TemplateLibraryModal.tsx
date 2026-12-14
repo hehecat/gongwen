@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DocumentConfig } from '../types/documentConfig'
+import type { DeepPartial, DocumentConfig } from '../types/documentConfig'
 import type {
   DocumentTemplate,
   ImportedDocumentTemplateCollectionDraft,
 } from '../types/documentTemplate'
 import type { BuiltinTemplate } from '../utils/builtinTemplates'
+import { importDocxHeaderFooterTemplate } from '../utils/docxTemplateImporter'
 import {
   buildTemplateSummary,
   suggestUniqueTemplateName,
@@ -63,6 +64,7 @@ interface TemplateLibraryModalProps {
   onImportTemplateCollectionDraft: (
     collection: ImportedDocumentTemplateCollectionDraft,
   ) => { importedTemplates: DocumentTemplate[]; skippedNames: string[] }
+  onApplyDocxTemplatePatch: (patch: DeepPartial<DocumentConfig>) => void
 
   onClose: () => void
   onNotifySuccess: (msg: string, detail?: string) => void
@@ -89,6 +91,7 @@ export function TemplateLibraryModal({
   onExportAllTemplates,
   onReadTemplateCollectionFile,
   onImportTemplateCollectionDraft,
+  onApplyDocxTemplatePatch,
   onClose,
   onNotifySuccess,
   onNotifyError,
@@ -110,6 +113,8 @@ export function TemplateLibraryModal({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const importInputRef = useRef<HTMLInputElement | null>(null)
+  const docxImportInputRef = useRef<HTMLInputElement | null>(null)
+  const [importingDocx, setImportingDocx] = useState(false)
   const currentSummary = useMemo(() => buildTemplateSummary(config), [config])
 
   useEffect(() => {
@@ -223,6 +228,29 @@ export function TemplateLibraryModal({
     }
   }
 
+  const handleImportDocx = async (file: File | undefined) => {
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.docx')) {
+      onNotifyError('请选择 .docx 格式的版头版记模板文件')
+      return
+    }
+    setImportingDocx(true)
+    try {
+      const res = await importDocxHeaderFooterTemplate(file)
+      onApplyDocxTemplatePatch(res.patch)
+      const baseName = file.name.replace(/\.docx$/i, '').trim()
+      if (baseName) {
+        setDraftName(suggestUniqueTemplateName(baseName, templates.map((t) => t.name)))
+      }
+      onNotifySuccess('已从 DOCX 提取版头/版记模板', res.summary.join('、'))
+      setTab('create')
+    } catch (err) {
+      onNotifyError(err instanceof Error ? err.message : 'DOCX 模板解析失败')
+    } finally {
+      setImportingDocx(false)
+    }
+  }
+
   const handleExportJson = async () => {
     try {
       await onExportAllTemplates()
@@ -274,6 +302,26 @@ export function TemplateLibraryModal({
           />
 
           <div className="cb-modal-toolbar-right">
+            <input
+              ref={docxImportInputRef}
+              type="file"
+              accept=".docx"
+              className="cb-sr-only"
+              onChange={(e) => {
+                void handleImportDocx(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              className="cb-ctrl-btn cb-ctrl-btn--secondary"
+              disabled={importingDocx}
+              title="从 .docx 文件仅导入版头、版记与页边距（不改动正文），可立即保存为自定义模板"
+              onClick={() => docxImportInputRef.current?.click()}
+            >
+              <UploadIcon size={13.5} />
+              <span>{importingDocx ? '解析中…' : '导入 DOCX 模板'}</span>
+            </button>
             <input
               ref={importInputRef}
               type="file"

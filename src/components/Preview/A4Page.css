@@ -396,10 +396,19 @@
 .a4-header-org--distribute {
   text-align: justify;
   text-align-last: justify;
+  text-justify: inter-character;
 }
 
 .a4-header-org-line {
   width: 100%;
+}
+
+.a4-header-org-line--distribute-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  letter-spacing: 0 !important;
 }
 
 .a4-header-org-with-suffix {
@@ -484,8 +493,8 @@
 /* 信函格式版头 (§10.1) */
 .a4-header-letter-double-line {
   width: 481.89px; /* 170mm @ 72dpi */
-  max-width: 100%;
-  margin: 11.34px auto 0; /* 4mm */
+  margin-top: 11.34px; /* 4mm */
+  margin-left: calc((100% - 481.89px) / 2);
   height: 4px;
   border-top: 2.4px solid #e00000;
   border-bottom: 1px solid #e00000;
@@ -575,6 +584,18 @@
   display: flex;
   justify-content: space-between;
   padding: 0 1em;
+}
+
+.a4-footer-note--image {
+  display: flex;
+  justify-content: center;
+  line-height: 0;
+}
+
+.a4-footer-note-image {
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 /* ---- 打印 / 另存 PDF (@media print) ---- */

@@ -1152,9 +1152,10 @@
 
 .cb-tpl-quick-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .cb-tpl-quick-meta {
@@ -1278,6 +1279,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .cb-preset-chips {

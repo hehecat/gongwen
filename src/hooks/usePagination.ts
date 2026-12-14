@@ -65,6 +65,8 @@ export interface PaginationConfig {
     cc: string
     printer: string
     printDate: string
+    customImageDataUrl: string
+    customImageHeightMm: number
   }
   title: {
     fontFamily: string

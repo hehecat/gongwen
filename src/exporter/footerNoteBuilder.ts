@@ -20,6 +20,7 @@ import {
   FOOTER_NOTE_FONT_SIZE_PT,
 } from '../layout/constants'
 import { ensureChinesePeriod, resolveHeaderRenderPlan } from '../layout/typography'
+import { createFittedImageRun } from './imageHelper'
 import { getBodyFontConfig } from './styleFactory'
 import { TABLE_NO_BORDERS } from './headerBuilder'
 
@@ -37,6 +38,45 @@ const NO_BORDER: IBorderOptions = {
  */
 export function buildFooterNoteTable(config: DocumentConfig): Table | null {
   if (!config.footerNote.enabled) return null
+
+  const customImageRun = config.footerNote.customImageDataUrl
+    ? createFittedImageRun(
+        config.footerNote.customImageDataUrl,
+        config.footerNote.customImageHeightMm,
+        config,
+      )
+    : null
+
+  if (customImageRun) {
+    return new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: TABLE_NO_BORDERS,
+      float: {
+        horizontalAnchor: TableAnchorType.MARGIN,
+        verticalAnchor: TableAnchorType.MARGIN,
+        relativeHorizontalPosition: RelativeHorizontalPosition.LEFT,
+        relativeVerticalPosition: RelativeVerticalPosition.BOTTOM,
+        overlap: OverlapType.NEVER,
+      },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              margins: { top: 0, bottom: 0, left: 0, right: 0 },
+              borders: TABLE_NO_BORDERS,
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [customImageRun],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+  }
 
   const plan = resolveHeaderRenderPlan(config.header)
   const bodyFont = getBodyFontConfig(config)
