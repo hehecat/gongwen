@@ -27,6 +27,8 @@ export const Toolbar = memo(function Toolbar({
   const nodeCount = (ast.title ? 1 : 0) + ast.body.length
   const [showSettings, setShowSettings] = useState(false)
   const displayVersion = __APP_VERSION__.split('-')[0]
+  const showV2Link = import.meta.env.BASE_URL !== './'
+  const v2Href = `${import.meta.env.BASE_URL}v2/`
 
   // 隐藏的 file input 引用
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -49,6 +51,15 @@ export const Toolbar = memo(function Toolbar({
         <div className="toolbar-meta" aria-label="版本信息">
           <span className="toolbar-version">{displayVersion}</span>
         </div>
+        {showV2Link && (
+          <a
+            className="toolbar-v2-link"
+            href={v2Href}
+            title="前往新版公文排版工作台（支持红头分散对齐、信函格式、DOCX 模板导入等）"
+          >
+            体验 v2 新版 ↗
+          </a>
+        )}
       </div>
       <div className="toolbar-right">
         {hasContent && (
