@@ -1,0 +1,19 @@
+{
+  "redirects": [
+    {
+      "source": "/v2",
+      "destination": "/v2/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/v2/",
+      "destination": "https://gongwen-v2.vercel.app/"
+    },
+    {
+      "source": "/v2/:path*",
+      "destination": "https://gongwen-v2.vercel.app/:path*"
+    }
+  ]
+}
