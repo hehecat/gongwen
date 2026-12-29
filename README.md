@@ -2,7 +2,9 @@
 
 基于 GB/T 9704 国标的党政机关公文在线排版工具，支持实时预览、智能分页和 DOCX 导出。
 
-🔗 **在线体验：https://hehecat.github.io/gongwen/**
+🔗 **在线体验**：
+- GitHub Pages：https://hehecat.github.io/gongwen/（[v2 新版体验](https://hehecat.github.io/gongwen/v2/)）
+- Vercel 镜像：https://gw.oyufen.com/（[v2 新版体验](https://gw.oyufen.com/v2/)）
 
 📦 **离线版下载：[Releases](https://github.com/hehecat/gongwen/releases/latest)** — 下载 `gongwen.html`，双击即可使用
 
